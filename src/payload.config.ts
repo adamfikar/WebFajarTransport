@@ -4,6 +4,7 @@ import { buildConfig } from 'payload'
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { sqliteAdapter } from '@payloadcms/db-sqlite'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { vercelBlobStorage } from '@payloadcms/storage-vercel-blob'
 import sharp from 'sharp'
 
 import { Users } from './collections/Users.ts'
@@ -17,7 +18,12 @@ import { SiteSettings } from './globals/SiteSettings.ts'
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const databaseUri = process.env.DATABASE_URI || 'file:./data/fajar-transport.db'
+const databaseUri =
+  process.env.DATABASE_URI ||
+  process.env.DATABASE_URL_POOLED ||
+  process.env.DATABASE_URL ||
+  process.env.POSTGRES_URL ||
+  'file:./data/fajar-transport.db'
 const isPostgres =
   databaseUri.startsWith('postgres://') || databaseUri.startsWith('postgresql://')
 
@@ -35,13 +41,26 @@ if (
     rawSecret.includes('ganti'))
 ) {
   throw new Error(
-    'SECURITY ERROR: PAYLOAD_SECRET wajib diisi minimal 24 karakter acak pada mode production VPS.'
+    'SECURITY ERROR: PAYLOAD_SECRET wajib diisi minimal 24 karakter acak pada mode production (VPS / Vercel).'
   )
 }
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+  : ''
+const vercelPreviewUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : ''
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || vercelProdUrl || vercelPreviewUrl || 'http://localhost:3000'
 const allowedOrigins = Array.from(
-  new Set([siteUrl, 'http://localhost:3000', 'http://127.0.0.1:3000'].filter(Boolean))
+  new Set(
+    [
+      siteUrl,
+      vercelProdUrl,
+      vercelPreviewUrl,
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+    ].filter(Boolean)
+  )
 )
 
 export default buildConfig({
@@ -72,6 +91,16 @@ export default buildConfig({
   },
   collections: [Buses, Services, Facilities, Clients, Media, Users],
   globals: [SiteSettings],
+  plugins: [
+    vercelBlobStorage({
+      enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN),
+      collections: {
+        media: true,
+      },
+      token: process.env.BLOB_READ_WRITE_TOKEN,
+      addRandomSuffix: true,
+    }),
+  ],
   editor: lexicalEditor(),
   secret: rawSecret || 'fajar-transport-local-dev-secret-key-2026',
   typescript: {

@@ -40,6 +40,28 @@ export interface HomepageData {
 }
 
 export const getHomepageData = cache(async (): Promise<HomepageData> => {
+  const hasRemoteDatabase = Boolean(
+    process.env.DATABASE_URI?.startsWith('postgres') ||
+      process.env.DATABASE_URL_POOLED?.startsWith('postgres') ||
+      process.env.DATABASE_URL?.startsWith('postgres') ||
+      process.env.POSTGRES_URL?.startsWith('postgres')
+  )
+  // During Vercel builds before a Postgres store is linked, serve baked-in defaults without touching ephemeral SQLite
+  if (
+    process.env.VERCEL === '1' &&
+    process.env.NEXT_PHASE === 'phase-production-build' &&
+    !hasRemoteDatabase
+  ) {
+    return {
+      settings: DEFAULT_SITE_SETTINGS,
+      buses: DEFAULT_BUSES,
+      facilities: DEFAULT_FACILITIES,
+      services: DEFAULT_SERVICES,
+      clients: DEFAULT_CLIENTS,
+      cmsConnected: false,
+    }
+  }
+
   try {
     const payload = await getPayload({ config })
 
