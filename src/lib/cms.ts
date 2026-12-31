@@ -46,12 +46,8 @@ export const getHomepageData = cache(async (): Promise<HomepageData> => {
       process.env.DATABASE_URL?.startsWith('postgres') ||
       process.env.POSTGRES_URL?.startsWith('postgres')
   )
-  // During Vercel builds before a Postgres store is linked, serve baked-in defaults without touching ephemeral SQLite
-  if (
-    process.env.VERCEL === '1' &&
-    process.env.NEXT_PHASE === 'phase-production-build' &&
-    !hasRemoteDatabase
-  ) {
+  // On Vercel before a Postgres database is connected, serve baked-in defaults cleanly without touching read-only SQLite
+  if (process.env.VERCEL === '1' && !hasRemoteDatabase) {
     return {
       settings: DEFAULT_SITE_SETTINGS,
       buses: DEFAULT_BUSES,
