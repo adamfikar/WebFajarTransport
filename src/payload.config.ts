@@ -14,6 +14,8 @@ import { Facilities } from './collections/Facilities.ts'
 import { Services } from './collections/Services.ts'
 import { Clients } from './collections/Clients.ts'
 import { SiteSettings } from './globals/SiteSettings.ts'
+import { migrations } from './migrations/index.ts'
+import { seedFajarDataIfEmpty } from './seed/seedFajarData.ts'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -111,6 +113,7 @@ export default buildConfig({
         pool: {
           connectionString: databaseUri,
         },
+        prodMigrations: migrations,
         push: process.env.PAYLOAD_DB_PUSH !== 'false',
       })
     : sqliteAdapter({
@@ -119,5 +122,14 @@ export default buildConfig({
         },
         push: true,
       }),
+  onInit: async (payload) => {
+    if (isPostgres && process.env.NEXT_PHASE !== 'phase-production-build') {
+      try {
+        await seedFajarDataIfEmpty(payload)
+      } catch (err) {
+        payload.logger.warn({ err, msg: 'Initial auto-seed skipped or deferred' })
+      }
+    }
+  },
   sharp,
 })

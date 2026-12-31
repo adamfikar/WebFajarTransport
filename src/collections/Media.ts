@@ -17,7 +17,7 @@ export const Media: CollectionConfig = {
     delete: isAuthenticated,
   },
   upload: {
-    staticDir: 'media',
+    staticDir: process.env.VERCEL ? '/tmp/media' : 'media',
     // Strictly allow safe raster formats only — blocks image/svg+xml Stored XSS
     mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/avif'],
     imageSizes: [

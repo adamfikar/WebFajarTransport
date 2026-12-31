@@ -94,7 +94,7 @@ export default async function ContactPage() {
                 Email & Jam Operasional
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#475878]">
-                Untuk pengiriman surat penawaran korporat, *purchase order*, atau permintaan
+                Untuk pengiriman surat penawaran korporat, <em>purchase order</em>, atau permintaan
                 dokumen legalitas perusahaan ({settings.companyLegalName}):
               </p>
               <a
